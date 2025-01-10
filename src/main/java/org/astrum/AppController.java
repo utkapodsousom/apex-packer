@@ -53,7 +53,7 @@ public class AppController {
     @FXML
     private Button fxStartBtn;
     
-     @FXML
+    @FXML
     void saveBrand(ActionEvent event) {
         config.setOfferName(fxBrandField.getText().trim());
         fxMarkField.requestFocus();
@@ -87,11 +87,10 @@ public class AppController {
     void runMain(MouseEvent event) {
         File directory = new File(config.getWorkingDirectoryPath());
         if (directory.exists() && directory.isDirectory()) {
-            // saveConfiguration();
-            File[] innerDirectories = directory.listFiles();
             fxOutputField.clear();
+            File[] innerDirectories = directory.listFiles();
 
-            for (File landFolder : innerDirectories) {
+            for (File landFolder : innerDirectories) { 
                 if (landFolder.isDirectory()) {
                     Folder currentFolder = new Folder(landFolder.getAbsolutePath());
                     String folderName = capitalizeWords(currentFolder.getName());
@@ -106,18 +105,21 @@ public class AppController {
             }
 
             Packer.zipMultipleDirectories(config.getWorkingDirectoryPath());
+
+            innerDirectories = directory.listFiles();
+            for (File file : innerDirectories) {
+                if (file.isFile() && file.getName().contains(".zip")) {
+                    try {
+                        String base64string = Encoder.encode(file.getAbsolutePath());
+                        System.out.println(base64string);
+                    } catch (Exception e) {
+                        System.err.println(e.getMessage());
+                    }
+                }
+            }
         } else {
             System.out.println("No such folder");
         }
-    }
-
-    @FXML
-    void setBrandName() {
-        fxBrandField.textProperty().addListener((observable, oldValue, newValue) -> {
-            System.out.println(observable.toString());
-            System.out.println(oldValue);
-            System.out.println(newValue);
-        });
     }
 
     @FXML
@@ -129,6 +131,21 @@ public class AppController {
             fxDirPathField.setText(selectedDirectory.getAbsolutePath());
             config.setWorkingDirectoryPath(selectedDirectory.getAbsolutePath());
         }
+    }
+
+    @FXML
+    void setInitialState() {
+        fxFormCheck.setSelected(config.isForm());
+    }
+
+    @FXML
+    void setLandType(ActionEvent event) {
+        config.setForm(fxFormCheck.isSelected());
+    }
+
+    @FXML
+    void initialize() {
+        this.config = new AppConfig();
     }
 
     public static String capitalizeWords(String str) {
@@ -185,20 +202,5 @@ public class AppController {
 
     public void setPrimaryStage(Stage primaryStage) {
         this.primaryStage = primaryStage;
-    }
-
-    @FXML
-    void setInitialState() {
-        fxFormCheck.setSelected(config.isForm());
-    }
-
-    @FXML
-    void setLandType(ActionEvent event) {
-        config.setForm(fxFormCheck.isSelected());
-    }
-
-    @FXML
-    void initialize() {
-        this.config = new AppConfig();
     }
 }
