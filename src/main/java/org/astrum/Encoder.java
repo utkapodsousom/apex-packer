@@ -14,6 +14,6 @@ public class Encoder {
             fis.read(fileContent);
         }
 
-        return Base64.getEncoder().encodeToString(fileContent);
+        return Base64.getUrlEncoder().encodeToString(fileContent);
     }
 }

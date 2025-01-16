@@ -94,7 +94,7 @@ public class AppController {
                 if (landFolder.isDirectory()) {
                     Folder currentFolder = new Folder(landFolder.getAbsolutePath());
                     String folderName = capitalizeWords(currentFolder.getName());
-                    String entryName = getEntryName(folderName, config);
+                    String entryName = getEntryName(folderName, config); // 4187
                     String url = getUrl(currentFolder.getName(), config, 1);
                     fxOutputField.appendText(entryName + "\n");
                     fxOutputField.appendText(url + "\n");
@@ -111,7 +111,8 @@ public class AppController {
                 if (file.isFile() && file.getName().contains(".zip")) {
                     try {
                         String base64string = Encoder.encode(file.getAbsolutePath());
-                        System.out.println(base64string);
+                        String jsonInputString = String.format("{\"name\": \"%s\", \"landing_type\": \"%s\", \"archive\": \"%s\"}", "java test name", "external", "blablatest");
+                        Connection.sendPostRequest(jsonInputString);
                     } catch (Exception e) {
                         System.err.println(e.getMessage());
                     }
@@ -149,7 +150,7 @@ public class AppController {
     }
 
     public static String capitalizeWords(String str) {
-        String words[] = str.split(" "); 
+        String words[] = str.split(" ");
         StringBuilder sb = new StringBuilder();
         for (String word : words) {
             if (word.length() > 0) {
@@ -176,7 +177,7 @@ public class AppController {
 
     public static String getUrl(String dirName, AppConfig config, int version) {
         String normalizedCelebName = Normalizer.normalize(dirName, Normalizer.Form.NFD);
-        String noLatinScript = normalizedCelebName.replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+        String noLatinScript = normalizedCelebName.replaceAll("\\p{InCombiningDiacriticalMarks}+", "").trim();
         String[] words = noLatinScript.split(" ");
         String modifiedName = words[words.length - 1];
 
