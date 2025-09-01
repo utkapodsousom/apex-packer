@@ -1,9 +1,14 @@
 package org.astrum;
 
 import java.io.File;
+import java.net.HttpURLConnection;
 import java.net.URL;
-import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.ResourceBundle;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -37,6 +42,9 @@ public class AppController {
 
     @FXML
     private CheckBox fxFormCheck;
+
+    @FXML
+    private CheckBox fxModeCheck;
 
     @FXML
     private TextField fxGeoField;
@@ -84,7 +92,18 @@ public class AppController {
     }
 
     @FXML
+    void saveUploadMode(ActionEvent event) {
+        config.toggleUploadMode();
+    }
+
+    @FXML
     void runMain(MouseEvent event) {
+        final String URL_STRING = "http://localhost:3000/api/v1/landings";
+        final String CONTENT_TYPE = "application/json";
+        final String ACCEPT = "application/json";
+        final String API_KEY = "blabla69420fizzbuzzyourmomdiznuts";
+        int numRequests = 5;
+
         File directory = new File(config.getWorkingDirectoryPath());
         if (directory.exists() && directory.isDirectory()) {
             fxOutputField.clear();
@@ -94,8 +113,8 @@ public class AppController {
                 if (landFolder.isDirectory()) {
                     Folder currentFolder = new Folder(landFolder.getAbsolutePath());
                     String folderName = capitalizeWords(currentFolder.getName());
-                    String entryName = getEntryName(folderName, config); // 4187
-                    String url = getUrl(currentFolder.getName(), config, 1);
+                    String entryName = EntryStringGenerator.getEntryName(config, currentFolder.getFolderName());
+                    String url = EntryStringGenerator.getUrl(currentFolder.getName(), config);
                     fxOutputField.appendText(entryName + "\n");
                     fxOutputField.appendText(url + "\n");
                     fxOutputField.appendText( "\n");
@@ -106,15 +125,49 @@ public class AppController {
 
             Packer.zipMultipleDirectories(config.getWorkingDirectoryPath());
 
-            innerDirectories = directory.listFiles();
-            for (File file : innerDirectories) {
-                if (file.isFile() && file.getName().contains(".zip")) {
-                    try {
-                        String base64string = Encoder.encode(file.getAbsolutePath());
-                        String jsonInputString = String.format("{\"name\": \"%s\", \"landing_type\": \"%s\", \"archive\": \"%s\"}", "java test name", "external", "blablatest");
-                        Connection.sendPostRequest(jsonInputString);
-                    } catch (Exception e) {
-                        System.err.println(e.getMessage());
+            if (config.isUploadMode()) {
+                List<CompletableFuture<Void>> futures = new ArrayList<>();
+                
+                ExecutorService executor = Executors.newSingleThreadExecutor();
+
+                innerDirectories = directory.listFiles();
+                for (File file : innerDirectories) {
+                    if (file.isFile() && file.getName().contains(".zip")) {
+                        try {
+                            String base64string = Encoder.encode(file.getAbsolutePath());
+                            String fileName = file.getName().trim();
+                            fileName = capitalizeWords(fileName);
+                            String urlEntry = EntryStringGenerator.getUrl(file.getName().trim().split(".")[0], config);
+                            String jsonInputString = String.format("{\"name\": \"%s\", \"landing_type\": \"%s\", \"archive\": \"%s\", \"url\": \"%s\"}", fileName, "external", base64string, urlEntry);
+    
+                            CompletableFuture<Void> firstFuture = CompletableFuture.runAsync(() -> {
+                                try {
+                                    HttpURLConnection connection = Connection.makePostRequest(URL_STRING, CONTENT_TYPE, ACCEPT, API_KEY, jsonInputString);
+                                    int responseCode = connection.getResponseCode();
+                                    if (responseCode >= 200 && responseCode < 300) {
+                                        System.out.println("Request successful, status: " + responseCode);
+                                    } else if (responseCode == 422){
+                                        System.out.println("Landing name or folder already exists. Incrementing version");
+                                        config.incrementVersion();
+                                        connection = Connection.makePostRequest(URL_STRING, CONTENT_TYPE, ACCEPT, API_KEY, jsonInputString);
+                                    } else {
+                                        System.out.println("POST request failed. Response code: " + responseCode);
+                                    }
+                                    connection.disconnect();
+                                } catch (Exception e) {
+                                    e.printStackTrace();
+                                }
+                            }, executor);
+                
+                            futures.add(firstFuture);
+
+
+                            CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).get();
+
+                            executor.shutdown();
+                        } catch (Exception e) {
+                            System.err.println(e.getMessage());
+                        }
                     }
                 }
             }
@@ -137,6 +190,7 @@ public class AppController {
     @FXML
     void setInitialState() {
         fxFormCheck.setSelected(config.isForm());
+        fxModeCheck.setSelected(config.isUploadMode());
     }
 
     @FXML
@@ -157,39 +211,10 @@ public class AppController {
                 sb
                     .append(Character.toUpperCase(word.charAt(0)))
                     .append(word.substring(1)).append(" ");
-            } 
+            }
         }
 
         return sb.toString().trim();
-    }
-
-    public static String getEntryName(String dirName, AppConfig config) {
-        String entryName = String.format("[%s] %s %s| %s - %s | (%s) | WA",
-                config.getGeo(),
-                config.getOfferName(),
-                !config.getMark().isEmpty() ? "|" + config.getMark() : "",
-                config.getSiteName(),
-                dirName.trim(),
-                config.isForm() ? "Form" : "Offer");
-
-        return entryName;
-    }
-
-    public static String getUrl(String dirName, AppConfig config, int version) {
-        String normalizedCelebName = Normalizer.normalize(dirName, Normalizer.Form.NFD);
-        String noLatinScript = normalizedCelebName.replaceAll("\\p{InCombiningDiacriticalMarks}+", "").trim();
-        String[] words = noLatinScript.split(" ");
-        String modifiedName = words[words.length - 1];
-
-        String url = String.format("land-%s-%s-%s-%s-%s-v%d",
-                config.getOfferName().replace(" ", ""),
-                config.getGeo(),
-                config.getSiteName().replace(" ", ""),
-                modifiedName.toString(),
-                config.isForm() ? "form" : "nf",
-                config.getVersion());
-
-        return url.toLowerCase();
     }
 
     public void saveConfiguration() {

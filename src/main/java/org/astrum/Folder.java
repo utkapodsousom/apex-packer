@@ -14,7 +14,12 @@ public class Folder extends File {
         return version;
     }
 
-    public void setVersion() {
-        this.version = version + 1;
+    public void incrementVersion() {
+        int currentVersion = getVersion();
+        this.version = currentVersion + 1;
+    }
+
+    public String getFolderName() {
+        return this.getName().trim();
     }
 }

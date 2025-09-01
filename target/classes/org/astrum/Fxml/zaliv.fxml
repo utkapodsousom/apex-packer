@@ -92,7 +92,7 @@
                         <Cursor fx:constant="TEXT" />
                      </cursor>
                   </TextField>
-                  <CheckBox fx:id="fxFormCheck" mnemonicParsing="false" onAction="#setLandType" prefHeight="26.0" prefWidth="70.0" text="Form" textFill="WHITE">
+                  <CheckBox fx:id="fxFormCheck" mnemonicParsing="false" onAction="#setLandType" text="Form" textFill="WHITE">
                      <font>
                         <Font size="14.0" />
                      </font>
@@ -102,19 +102,35 @@
                   </CheckBox>
                </children>
             </FlowPane>
-            <HBox alignment="TOP_RIGHT" prefHeight="70.0" prefWidth="620.0">
+            <HBox alignment="CENTER_LEFT" prefHeight="40.0" prefWidth="620.0" spacing="200.0">
                <children>
-                  <Button fx:id="fxStartBtn" mnemonicParsing="false" onMouseClicked="#runMain" text="START">
-                     <font>
-                        <Font size="14.0" />
-                     </font>
-                  </Button>
+                  <VBox alignment="CENTER_LEFT" HBox.hgrow="ALWAYS">
+                     <children>
+                        <CheckBox id="upload-box" fx:id="fxModeCheck" minWidth="100.0" mnemonicParsing="false" onAction="#saveUploadMode" styleClass="upload-box" text="Upload" textFill="WHITE">
+                           <font>
+                              <Font size="14.0" />
+                           </font>
+                           <cursor>
+                              <Cursor fx:constant="HAND" />
+                           </cursor>
+                        </CheckBox>
+                     </children>
+                  </VBox>
+                  <VBox alignment="CENTER_RIGHT" HBox.hgrow="ALWAYS">
+                     <children>
+                        <Button fx:id="fxStartBtn" alignment="CENTER_RIGHT" minWidth="100.0" mnemonicParsing="false" onMouseClicked="#runMain" text="START">
+                           <font>
+                              <Font size="14.0" />
+                           </font>
+                        </Button>
+                     </children>
+                  </VBox>
                </children>
                <VBox.margin>
-                  <Insets />
+                  <Insets top="20.0" />
                </VBox.margin>
                <padding>
-                  <Insets bottom="20.0" top="20.0" />
+                  <Insets left="5.0" right="5.0" />
                </padding>
             </HBox>
             <HBox prefHeight="100.0" prefWidth="200.0" VBox.vgrow="ALWAYS">

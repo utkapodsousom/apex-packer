@@ -9,6 +9,7 @@ public class AppConfig {
     private String mark;
     private int version;
     private boolean isForm;
+    private boolean upload;
 
     public AppConfig() {
         this.workingDirectoryPath = ".";
@@ -19,6 +20,7 @@ public class AppConfig {
         this.mark = "";
         this.version = 1;
         this.isForm = false;
+        this.upload = false;
     }
 
     public String getWorkingDirectoryPath() {
@@ -73,8 +75,13 @@ public class AppConfig {
         return version;
     }
 
-    public void setVersion(int v) {
-        this.version = v;
+    public boolean isUploadMode() {
+        return upload;
+    }
+
+    public void incrementVersion() {
+        int currentVersion = getVersion();
+        this.version = currentVersion += 1;
     }
 
     public boolean isForm() {
@@ -83,6 +90,10 @@ public class AppConfig {
 
     public void setForm(boolean isForm) {
         this.isForm = isForm;
+    }
+
+    public void toggleUploadMode() {
+        this.upload = !isUploadMode();
     }
 
     @Override
